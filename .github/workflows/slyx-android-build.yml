@@ -19,7 +19,6 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
         with:
-          submodules: recursive
 
       - name: Set up Java
         uses: actions/setup-java@v4
