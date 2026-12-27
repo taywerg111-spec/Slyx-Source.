@@ -1,0 +1,90 @@
+name: Slyx Android build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: slyx-android-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Slyx APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android toolchain
+        run: |
+          sdkmanager "platforms;android-33" "build-tools;33.0.1" "ndk;21.4.7075529" "cmake;3.10.2"
+
+      - name: Validate and prepare private credentials
+        env:
+          TELEGRAM_APP_ID: ${{ secrets.TELEGRAM_APP_ID }}
+          TELEGRAM_APP_HASH: ${{ secrets.TELEGRAM_APP_HASH }}
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          for name in TELEGRAM_APP_ID TELEGRAM_APP_HASH GOOGLE_MAPS_API_KEY GOOGLE_SERVICES_JSON; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository secret: $name"
+              exit 1
+            fi
+          done
+
+          case "$TELEGRAM_APP_ID" in
+            *[!0-9]*|'') echo "::error::TELEGRAM_APP_ID must contain digits only"; exit 1 ;;
+          esac
+
+          printf 'APP_ID=%s\nAPP_HASH="%s"\nMAPS_V2_API="%s"\n' \
+            "$TELEGRAM_APP_ID" "$TELEGRAM_APP_HASH" "$GOOGLE_MAPS_API_KEY" > API_KEYS
+
+          printf '%s' "$GOOGLE_SERVICES_JSON" > TMessagesProj/google-services.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("TMessagesProj/google-services.json")
+          data = json.loads(p.read_text())
+          expected = "com.slyx.messenger"
+          packages = [
+              c.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for c in data.get("client", [])
+          ]
+          if expected not in packages:
+              raise SystemExit(
+                  "google-services.json must contain an Android app with package name "
+                  + expected
+              )
+          print("Firebase config package check passed.")
+          PY
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Build universal APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace assembleAfatRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: slyx-test-apk
+          path: TMessagesProj/build/outputs/apk/afat/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
