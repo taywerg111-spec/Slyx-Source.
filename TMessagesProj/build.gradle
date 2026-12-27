@@ -136,22 +136,13 @@ android {
         coreLibraryDesugaringEnabled true
     }
 
-    signingConfigs {
-        release {
-            storeFile file("config/extera.jks")
-            storePassword localProperties.getProperty("SIGNING_KEY_STORE_PASSWORD")
-            keyAlias localProperties.getProperty("SIGNING_KEY_ALIAS")
-            keyPassword localProperties.getProperty("SIGNING_KEY_PASSWORD")
-        }
-    }
-
     packagingOptions.exclude 'META-INF/DEPENDENCIES'
 
     buildTypes {
         debug {
             debuggable true
             jniDebuggable false
-            signingConfig signingConfigs.release
+            signingConfig signingConfigs.debug
             minifyEnabled false
             shrinkResources false
             multiDexEnabled true
@@ -163,6 +154,7 @@ android {
         }
 
         release {
+            // Temporary CI/test signing only. Replace with a dedicated Slyx release keystore before public distribution.
             debuggable false
             jniDebuggable false
             signingConfig signingConfigs.release
