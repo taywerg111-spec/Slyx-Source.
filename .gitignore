@@ -14,3 +14,9 @@ API_KEYS
 *.iml
 *.apk
 *.so
+
+# Private app configuration and signing material
+**/google-services.json
+*.jks
+*.keystore
+*.p12
