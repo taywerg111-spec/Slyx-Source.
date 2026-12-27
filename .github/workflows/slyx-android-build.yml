@@ -42,7 +42,7 @@ jobs:
       - name: Install Android toolchain
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null
+          (yes || true) | sdkmanager --licenses >/dev/null
           sdkmanager --install "platforms;android-33" "build-tools;33.0.1" "ndk;21.4.7075529" "cmake;3.10.2"
 
       - name: Validate and prepare private credentials
