@@ -157,7 +157,7 @@ android {
             // Temporary CI/test signing only. Replace with a dedicated Slyx release keystore before public distribution.
             debuggable false
             jniDebuggable false
-            signingConfig signingConfigs.release
+            signingConfig signingConfigs.debug
             minifyEnabled true
             shrinkResources true
             multiDexEnabled true
