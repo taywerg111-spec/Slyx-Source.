@@ -8122,9 +8122,26 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             popupLayout.setScaleY(0.5f);
 
             fabContainer.setVisibility(GONE);
-            if (getParent() == null) {
-                fragmentView.addView(PhoneNumberConfirmView.this);
+
+            // Make the confirmation overlay occupy the complete login fragment and
+            // explicitly place it above every existing login control.
+            setVisibility(View.VISIBLE);
+            setAlpha(1.0f);
+            setClickable(true);
+            setFocusable(true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                setElevation(AndroidUtilities.dp(100));
+                setTranslationZ(AndroidUtilities.dp(100));
             }
+            if (getParent() == null) {
+                fragmentView.addView(PhoneNumberConfirmView.this,
+                        LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            } else if (getParent() instanceof ViewGroup) {
+                ((ViewGroup) getParent()).bringChildToFront(PhoneNumberConfirmView.this);
+            }
+            bringToFront();
+            requestLayout();
+            invalidate();
 
             ValueAnimator anim = ValueAnimator.ofFloat(0, 1).setDuration(250);
             anim.addUpdateListener(animation -> {
