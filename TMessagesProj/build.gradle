@@ -234,5 +234,11 @@ configurations.implementation {
     exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
 }
 
-apply plugin: 'com.google.gms.google-services'
-apply plugin: 'com.google.firebase.crashlytics'
+// Firebase is enabled only for the original AyuGram application ID.
+// Slyx needs its own Firebase project/config before enabling FCM and Crashlytics.
+if (APP_PACKAGE == 'com.radolyn.ayugram') {
+    apply plugin: 'com.google.gms.google-services'
+    apply plugin: 'com.google.firebase.crashlytics'
+} else {
+    logger.lifecycle("Firebase plugins disabled for ${APP_PACKAGE}: no matching Firebase app is registered.")
+}
