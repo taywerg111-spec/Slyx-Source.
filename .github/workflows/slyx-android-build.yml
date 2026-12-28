@@ -2,6 +2,9 @@ name: Slyx Android build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - rewrite
 
 permissions:
   contents: read
