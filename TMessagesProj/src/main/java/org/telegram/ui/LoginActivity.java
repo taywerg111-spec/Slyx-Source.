@@ -79,6 +79,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Space;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.widget.ViewSwitcher;
 
 import androidx.annotation.IntDef;
@@ -2624,6 +2625,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         @Override
         public void onNextPressed(String code) {
             FileLog.d("SLYX_LOGIN_DIAG: phone onNextPressed entered; confirmed=" + confirmedNumber + ", nextPressed=" + nextPressed + ", firebaseSms=" + isRequestingFirebaseSms);
+            Toast.makeText(getParentActivity(), "Slyx: обработчик «Далее» запущен", Toast.LENGTH_SHORT).show();
             if (getParentActivity() == null || nextPressed || isRequestingFirebaseSms) {
                 FileLog.d("SLYX_LOGIN_DIAG: early return; parent=" + (getParentActivity() != null));
                 return;
@@ -2738,9 +2740,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 try {
                     phoneNumberConfirmView.show();
                     FileLog.d("SLYX_LOGIN_DIAG: confirmation view show() returned; parentAttached=" + (phoneNumberConfirmView.getParent() != null));
+                    Toast.makeText(getParentActivity(), "Slyx: окно подтверждения создано", Toast.LENGTH_LONG).show();
                 } catch (Throwable t) {
                     FileLog.e(t);
                     FileLog.d("SLYX_LOGIN_DIAG: exception while showing confirmation view");
+                    Toast.makeText(getParentActivity(), "Slyx: ошибка показа окна подтверждения", Toast.LENGTH_LONG).show();
                 }
                 return;
             } else confirmedNumber = false;
