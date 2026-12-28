@@ -3031,7 +3031,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                                     bundle.putString("phoneFormated", phone);
                                     setPage(VIEW_PASSWORD, true, bundle, false);
                                 } else {
-                                    needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), error1.text);
+                                    needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), error1.text == null ? "Не удалось получить ответ сервера. Попробуйте ещё раз." : error1.text);
                                 }
                             }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin);
                         } else if (error.text != null && error.text.contains("PHONE_NUMBER_INVALID")) {
@@ -4530,7 +4530,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
                                         animateSuccess(() -> setPage(VIEW_PASSWORD, true, bundle, false));
                                     } else {
-                                        needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), error1.text);
+                                        needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), error1.text == null ? "Не удалось получить ответ сервера. Попробуйте ещё раз." : error1.text);
                                     }
                                 }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin);
                                 destroyTimer();
@@ -6387,7 +6387,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
                                 animateSuccess(() -> setPage(VIEW_PASSWORD, true, bundle, false));
                             } else {
-                                needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), error1.text);
+                                needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), error1.text == null ? "Не удалось получить ответ сервера. Попробуйте ещё раз." : error1.text);
                             }
                         }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin);
                     } else {
