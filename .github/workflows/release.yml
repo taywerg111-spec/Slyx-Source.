@@ -1,7 +1,8 @@
 name: Build release APK
 on:
   push:
-
+    branches:
+      - slyx-clean-ayugram-base
 jobs:
   build:
     runs-on: self-hosted
