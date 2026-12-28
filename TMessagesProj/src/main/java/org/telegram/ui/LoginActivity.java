@@ -1751,7 +1751,18 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 params.putInt("resetAvailablePeriod", res.type.reset_available_period);
                 params.putInt("resetPendingDate", res.type.reset_pending_date);
                 setPage(VIEW_CODE_EMAIL, animate, params, false);
+            } else {
+                String typeName = res.type == null ? "null" : res.type.getClass().getSimpleName();
+                FileLog.e("SLYX_LOGIN_DIAG: unsupported auth.SentCode type=" + typeName + ", nextType=" + (res.next_type == null ? "null" : res.next_type.getClass().getSimpleName()));
+                if (getParentActivity() != null) {
+                    Toast.makeText(getParentActivity(), "Slyx: Telegram вернул неподдерживаемый тип кода: " + typeName, Toast.LENGTH_LONG).show();
+                }
+                needHideProgress(false);
             }
+        }
+        FileLog.d("SLYX_LOGIN_DIAG: fillNextCodeParams finished; selectedView=" + currentViewNum + ", sentCodeType=" + (res.type == null ? "null" : res.type.getClass().getSimpleName()) + ", phoneHashPresent=" + !TextUtils.isEmpty(res.phone_code_hash));
+        if (getParentActivity() != null && currentViewNum != VIEW_PHONE_INPUT) {
+            Toast.makeText(getParentActivity(), "Slyx: получен ответ Telegram, открыт экран кода", Toast.LENGTH_LONG).show();
         }
     }
 
