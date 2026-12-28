@@ -1693,7 +1693,24 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
     private boolean isRequestingFirebaseSms;
     private void fillNextCodeParams(Bundle params, TLRPC.auth_SentCode res, boolean animate) {
-
+        if (params == null || res == null) {
+            FileLog.e("LoginActivity: cannot open code screen: empty authorization response or parameters");
+            needShowAlert(LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred),
+                    "Telegram вернул пустой ответ при запросе кода. Попробуйте ещё раз.");
+            return;
+        }
+        if (TextUtils.isEmpty(res.phone_code_hash)) {
+            FileLog.e("LoginActivity: cannot open code screen: phone_code_hash is empty");
+            needShowAlert(LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred),
+                    "Telegram не передал идентификатор подтверждения. Повторите запрос кода.");
+            return;
+        }
+        if (res.type == null) {
+            FileLog.e("LoginActivity: cannot open code screen: sentCode type is null");
+            needShowAlert(LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred),
+                    "Telegram не указал способ доставки кода. Попробуйте ещё раз.");
+            return;
+        }
 
         params.putString("phoneHash", res.phone_code_hash);
         if (res.next_type instanceof TLRPC.TL_auth_codeTypeCall) {
@@ -1750,6 +1767,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 params.putInt("resetAvailablePeriod", res.type.reset_available_period);
                 params.putInt("resetPendingDate", res.type.reset_pending_date);
                 setPage(VIEW_CODE_EMAIL, animate, params, false);
+            } else {
+                String typeName = res.type.getClass().getSimpleName();
+                FileLog.e("LoginActivity: unsupported auth.SentCode type: " + typeName);
+                needShowAlert(LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred),
+                        "Telegram вернул неподдерживаемый способ подтверждения (" + typeName + "). Обновите приложение или повторите попытку позже.");
             }
         }
     }
@@ -2962,8 +2984,13 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         } else {
                             onAuthSuccess((TLRPC.TL_auth_authorization) auth);
                         }
-                    } else {
+                    } else if (response instanceof TLRPC.auth_SentCode) {
                         fillNextCodeParams(params, (TLRPC.auth_SentCode) response);
+                    } else {
+                        String responseType = response == null ? "null" : response.getClass().getName();
+                        FileLog.e("LoginActivity: unexpected auth.sendCode response type: " + responseType);
+                        needShowAlert(LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred),
+                                "Получен неожиданный ответ Telegram при запросе кода. Попробуйте ещё раз.");
                     }
                 } else {
                     if (error.text != null) {
@@ -3004,9 +3031,16 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("CodeExpired", R.string.CodeExpired));
                         } else if (error.text.startsWith("FLOOD_WAIT")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("FloodWait", R.string.FloodWait));
-                        } else if (error.code != -1000) {
+                        } else if (error.code == -1000) {
+                            needShowAlert(LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred),
+                                    "Запрос авторизации был прерван. Проверьте VPN или интернет-соединение и повторите попытку.");
+                        } else {
                             AlertsCreator.processError(currentAccount, error, LoginActivity.this, req, phoneInputData.phoneNumber);
                         }
+                    } else {
+                        FileLog.e("LoginActivity: auth.sendCode failed without an error description; code=" + error.code);
+                        needShowAlert(LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred),
+                                "Не удалось получить код подтверждения. Проверьте соединение и попробуйте снова.");
                     }
                 }
                 if (!isRequestingFirebaseSms) {
