@@ -2970,7 +2970,19 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             phoneInputData.phoneNumber = "+" + codeField.getText() + " " + phoneField.getText();
             phoneInputData.country = currentCountry;
             phoneInputData.patterns = phoneFormatMap.get(codeField.getText().toString());
-            int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            final int requestFlags = ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized;
+            final int[] networkRetryCount = {0};
+            final RequestDelegate[] authSendCodeDelegate = new RequestDelegate[1];
+            authSendCodeDelegate[0] = (response, error) -> {
+                // Retry auth.sendCode once only for a transport-level interruption.
+                // Never retry Telegram application errors such as FLOOD_WAIT or PHONE_NUMBER_INVALID.
+                if (error != null && error.code == -1000 && networkRetryCount[0] < 1) {
+                    networkRetryCount[0]++;
+                    FileLog.e("LoginActivity: retrying auth.sendCode once after network interruption");
+                    ConnectionsManager.getInstance(currentAccount).sendRequest(req, authSendCodeDelegate[0], requestFlags);
+                    return;
+                }
+                AndroidUtilities.runOnUIThread(() -> {
                 nextPressed = false;
                 if (error == null) {
                     if (response instanceof TLRPC.TL_auth_sentCodeSuccess) {
@@ -3046,7 +3058,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 if (!isRequestingFirebaseSms) {
                     needHideProgress(false);
                 }
-            }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
+                });
+            };
+            int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, authSendCodeDelegate[0], requestFlags);
             needShowProgress(reqId);
         }
 
