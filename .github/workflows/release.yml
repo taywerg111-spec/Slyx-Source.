@@ -16,7 +16,6 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-          token: ${{ secrets.GH_TOKEN }}
       - uses: DamianReeves/write-file-action@master
         with:
           path: ./API_KEYS
@@ -70,5 +69,3 @@ jobs:
         with:
           name: Release APK
           path: TMessagesProj/build/outputs/apk/afat/release/*.apk
-
-# Trigger a fresh build with the updated GitHub-hosted workflow.
