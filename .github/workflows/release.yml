@@ -23,9 +23,9 @@ jobs:
             APP_ID = 6
             APP_HASH = "eb06d4abfb49dc3eeb1aeb98ae0f581e"
             MAPS_V2_API = ${{ secrets.MAPS_KEY }}
-            SIGNING_KEY_PASSWORD = ${{ secrets.CERT_KEY_PASSWORD || secrets.CERT_KEY }}
-            SIGNING_KEY_ALIAS = ${{ secrets.CERT_KEY_ALIAS }}
-            SIGNING_KEY_STORE_PASSWORD = ${{ secrets.CERT_KEY_STORE_PASSWORD || secrets.CERT_KEY }}
+            SIGNING_KEY_PASSWORD = ${{ secrets.SLYX_KEY_PASSWORD }}
+            SIGNING_KEY_ALIAS = ${{ secrets.SLYX_KEY_ALIAS }}
+            SIGNING_KEY_STORE_PASSWORD = ${{ secrets.SLYX_KEYSTORE_PASSWORD }}
           write-mode: overwrite
       - name: Update packages
         run: sudo apt-get update
@@ -62,16 +62,25 @@ jobs:
           sudo apt-get install bison gcc make curl ninja-build ccache -y
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
-      - name: Validate release signing configuration
+      - name: Prepare Slyx release keystore
         env:
-          STORE_PASSWORD: ${{ secrets.CERT_KEY_STORE_PASSWORD || secrets.CERT_KEY }}
-          KEY_ALIAS: ${{ secrets.CERT_KEY_ALIAS }}
+          KEYSTORE_BASE64: ${{ secrets.SLYX_RELEASE_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
-          test -n "$STORE_PASSWORD" || { echo "::error::Missing CERT_KEY_STORE_PASSWORD (or legacy CERT_KEY) secret"; exit 1; }
-          test -n "$KEY_ALIAS" || { echo "::error::Missing CERT_KEY_ALIAS secret"; exit 1; }
-          keytool -list -keystore TMessagesProj/config/extera.jks -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1 || {
-            echo "::error::Keystore password or key alias is invalid. Check CERT_KEY_STORE_PASSWORD and CERT_KEY_ALIAS."
+          test -n "$KEYSTORE_BASE64" || { echo "::error::Missing SLYX_RELEASE_KEYSTORE_BASE64 secret"; exit 1; }
+          mkdir -p TMessagesProj/config
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > TMessagesProj/config/Slyx-release.jks
+          chmod 600 TMessagesProj/config/Slyx-release.jks
+      - name: Validate release signing configuration
+        env:
+          STORE_PASSWORD: ${{ secrets.SLYX_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SLYX_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$STORE_PASSWORD" || { echo "::error::Missing SLYX_KEYSTORE_PASSWORD secret"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Missing SLYX_KEY_ALIAS secret"; exit 1; }
+          keytool -list -keystore TMessagesProj/config/Slyx-release.jks -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1 || {
+            echo "::error::Slyx keystore password or alias is invalid. Check SLYX_KEYSTORE_PASSWORD and SLYX_KEY_ALIAS."
             exit 1
           }
       - name: Build with Gradle
