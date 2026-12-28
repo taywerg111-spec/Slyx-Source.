@@ -8107,63 +8107,34 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             popupLayout.layout(popupLayout.getLeft(), popupBottom - height, popupLayout.getRight(), popupBottom);
         }
 
+        private android.app.AlertDialog nativeConfirmDialog;
+
         private void show() {
-            ObjectAnimator.ofFloat(fabContainer, View.TRANSLATION_Z, fabContainer.getTranslationZ(), 0).setDuration(150).start();
-
-            // Add the confirmation overlay before starting animations. Avoid creating and
-            // blurring a bitmap here: on some devices this can fail during the first frame,
-            // leaving the login screen with a briefly animated button but no dialog.
-            blurredView.setBackgroundColor(0x66000000);
-            blurredView.setVisibility(View.VISIBLE);
-            blurredView.setAlpha(0.0f);
-            dimmView.setAlpha(0.0f);
-            popupLayout.setAlpha(0.0f);
-            popupLayout.setScaleX(0.5f);
-            popupLayout.setScaleY(0.5f);
-
-            fabContainer.setVisibility(GONE);
-
-            // Make the confirmation overlay occupy the complete login fragment and
-            // explicitly place it above every existing login control.
-            setVisibility(View.VISIBLE);
-            setAlpha(1.0f);
-            setClickable(true);
-            setFocusable(true);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                setElevation(AndroidUtilities.dp(100));
-                setTranslationZ(AndroidUtilities.dp(100));
-            }
-            if (getParent() == null) {
-                fragmentView.addView(PhoneNumberConfirmView.this,
-                        LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-            } else if (getParent() instanceof ViewGroup) {
-                ((ViewGroup) getParent()).bringChildToFront(PhoneNumberConfirmView.this);
-            }
-            bringToFront();
-            requestLayout();
-            invalidate();
-
-            ValueAnimator anim = ValueAnimator.ofFloat(0, 1).setDuration(250);
-            anim.addUpdateListener(animation -> {
-                float val = (float) animation.getAnimatedValue();
-                fabTransform.setProgress(val);
-                blurredView.setAlpha(val);
-                dimmView.setAlpha(val);
-                popupLayout.setAlpha(val);
-                float scale = 0.5f + val * 0.5f;
-                popupLayout.setScaleX(scale);
-                popupLayout.setScaleY(scale);
+            // Use a platform dialog instead of the custom overlay. The custom overlay's
+            // manually calculated popup coordinates can place the confirmation card
+            // outside the visible fragment on some devices.
+            android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(getContext());
+            builder.setMessage(confirmMessageView.getText() + "\n" + numberView.getText());
+            builder.setNegativeButton(editTextView.getText(), (dialog, which) -> {
+                callback.onEditPressed(this, editTextView);
             });
-            anim.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    if (AndroidUtilities.isAccessibilityTouchExplorationEnabled()) {
-                        popupFabContainer.requestFocus();
-                    }
+            builder.setPositiveButton(confirmTextView.getText(), (dialog, which) -> {
+                callback.onConfirmPressed(this, confirmTextView);
+            });
+            builder.setOnCancelListener(dialog -> {
+                if (!dismissed) {
+                    dismissed = true;
+                    callback.onDismiss(this);
                 }
             });
-            anim.setInterpolator(CubicBezierInterpolator.DEFAULT);
-            anim.start();
+            nativeConfirmDialog = builder.create();
+            nativeConfirmDialog.setOnDismissListener(dialog -> {
+                if (!dismissed) {
+                    dismissed = true;
+                    callback.onDismiss(this);
+                }
+            });
+            nativeConfirmDialog.show();
         }
 
         private void animateProgress(Runnable callback) {
@@ -8195,6 +8166,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             if (dismissed) return;
             dismissed = true;
 
+            if (nativeConfirmDialog != null && nativeConfirmDialog.isShowing()) {
+                nativeConfirmDialog.dismiss();
+            }
             callback.onDismiss(this);
 
             ValueAnimator anim = ValueAnimator.ofFloat(1, 0).setDuration(250);
