@@ -60,9 +60,15 @@ jobs:
             fi
           done
 
-          case "$TELEGRAM_APP_ID" in
-            *[!0-9]*|'') echo "::error::TELEGRAM_APP_ID must contain digits only"; exit 1 ;;
-          esac
+          if ! [[ "$TELEGRAM_APP_ID" =~ ^[0-9]+$ ]] || [ "$TELEGRAM_APP_ID" -le 0 ]; then
+            echo "::error::TELEGRAM_APP_ID must be a positive numeric api_id from my.telegram.org"
+            exit 1
+          fi
+
+          if ! [[ "$TELEGRAM_APP_HASH" =~ ^[0-9a-fA-F]{32}$ ]]; then
+            echo "::error::TELEGRAM_APP_HASH must be exactly 32 hexadecimal characters from my.telegram.org"
+            exit 1
+          fi
 
           printf 'APP_ID=%s\nAPP_HASH="%s"\nMAPS_V2_API="%s"\n' \
             "$TELEGRAM_APP_ID" "$TELEGRAM_APP_HASH" "$GOOGLE_MAPS_API_KEY" > API_KEYS
