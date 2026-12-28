@@ -25,6 +25,7 @@ import android.graphics.PorterDuffXfermode;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.opengl.GLES20;
 import android.opengl.GLUtils;
 import android.os.Looper;
@@ -146,6 +147,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
         ScrollView scrollView = new ScrollView(context);
         scrollView.setFillViewport(true);
+        scrollView.setBackgroundColor(0xFFFFFFFF);
 
         RLottieImageView themeIconView = new RLottieImageView(context);
         FrameLayout themeFrameLayout = new FrameLayout(context);
@@ -349,6 +351,11 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         };
         startMessagingButton.setText("Начать");
         startMessagingButton.setGravity(Gravity.CENTER);
+        GradientDrawable slyxButtonBackground = new GradientDrawable();
+        slyxButtonBackground.setColor(0xFF7541D8);
+        slyxButtonBackground.setCornerRadius(AndroidUtilities.dp(14));
+        startMessagingButton.setBackground(slyxButtonBackground);
+        startMessagingButton.setTextColor(0xFFFFFFFF);
         startMessagingButton.setTypeface(AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM));
         startMessagingButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         startMessagingButton.setPadding(AndroidUtilities.dp(34), 0, AndroidUtilities.dp(34), 0);
