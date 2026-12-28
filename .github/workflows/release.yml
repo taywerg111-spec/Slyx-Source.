@@ -23,9 +23,9 @@ jobs:
             APP_ID = 6
             APP_HASH = "eb06d4abfb49dc3eeb1aeb98ae0f581e"
             MAPS_V2_API = ${{ secrets.MAPS_KEY }}
-            SIGNING_KEY_PASSWORD = ${{ secrets.CERT_KEY }}
-            SIGNING_KEY_ALIAS = ${{ secrets.CERT_KEY }}
-            SIGNING_KEY_STORE_PASSWORD = ${{ secrets.CERT_KEY }}
+            SIGNING_KEY_PASSWORD = ${{ secrets.CERT_KEY_PASSWORD || secrets.CERT_KEY }}
+            SIGNING_KEY_ALIAS = ${{ secrets.CERT_KEY_ALIAS }}
+            SIGNING_KEY_STORE_PASSWORD = ${{ secrets.CERT_KEY_STORE_PASSWORD || secrets.CERT_KEY }}
           write-mode: overwrite
       - name: Update packages
         run: sudo apt-get update
@@ -62,6 +62,18 @@ jobs:
           sudo apt-get install bison gcc make curl ninja-build ccache -y
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
+      - name: Validate release signing configuration
+        env:
+          STORE_PASSWORD: ${{ secrets.CERT_KEY_STORE_PASSWORD || secrets.CERT_KEY }}
+          KEY_ALIAS: ${{ secrets.CERT_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$STORE_PASSWORD" || { echo "::error::Missing CERT_KEY_STORE_PASSWORD (or legacy CERT_KEY) secret"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Missing CERT_KEY_ALIAS secret"; exit 1; }
+          keytool -list -keystore TMessagesProj/config/extera.jks -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1 || {
+            echo "::error::Keystore password or key alias is invalid. Check CERT_KEY_STORE_PASSWORD and CERT_KEY_ALIAS."
+            exit 1
+          }
       - name: Build with Gradle
         run: ./gradlew assembleAfatRelease --no-configuration-cache --stacktrace
       - name: Upload
@@ -69,5 +81,3 @@ jobs:
         with:
           name: Release APK
           path: TMessagesProj/build/outputs/apk/afat/release/*.apk
-
-# Trigger build after checkout token fix.
