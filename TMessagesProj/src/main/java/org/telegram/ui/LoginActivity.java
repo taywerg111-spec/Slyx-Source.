@@ -2626,8 +2626,18 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         public void onNextPressed(String code) {
             FileLog.d("SLYX_LOGIN_DIAG: phone onNextPressed entered; confirmed=" + confirmedNumber + ", nextPressed=" + nextPressed + ", firebaseSms=" + isRequestingFirebaseSms);
             Toast.makeText(getParentActivity(), "Slyx: обработчик «Далее» запущен", Toast.LENGTH_SHORT).show();
-            if (getParentActivity() == null || nextPressed || isRequestingFirebaseSms) {
-                FileLog.d("SLYX_LOGIN_DIAG: early return; parent=" + (getParentActivity() != null));
+            if (getParentActivity() == null) {
+                FileLog.d("SLYX_LOGIN_DIAG: early return; parent is null");
+                return;
+            }
+            if (nextPressed) {
+                FileLog.d("SLYX_LOGIN_DIAG: early return; nextPressed is true");
+                Toast.makeText(getParentActivity(), "Slyx: уже выполняется запрос", Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (isRequestingFirebaseSms) {
+                FileLog.d("SLYX_LOGIN_DIAG: early return; Firebase SMS request is active");
+                Toast.makeText(getParentActivity(), "Slyx: ожидается запрос SMS", Toast.LENGTH_LONG).show();
                 return;
             }
 
@@ -2636,7 +2646,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 FileLog.d("sim status = " + tm.getSimState());
             }
             if (codeField.length() == 0 || phoneField.length() == 0) {
-                FileLog.d("SLYX_LOGIN_DIAG: empty country code or phone field");
+                FileLog.d("SLYX_LOGIN_DIAG: empty country code or phone field; codeLength=" + codeField.length() + ", phoneLength=" + phoneField.length());
+                Toast.makeText(getParentActivity(), "Slyx: поле кода страны или номера пустое", Toast.LENGTH_LONG).show();
                 onFieldError(phoneOutlineView, false);
                 return;
             }
@@ -2644,6 +2655,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             String phoneNumber = "+" + codeField.getText() + " " + phoneField.getText();
             if (!confirmedNumber) {
                 if (AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y && !isCustomKeyboardVisible() && sizeNotifierFrameLayout.measureKeyboardHeight() > AndroidUtilities.dp(20)) {
+                    FileLog.d("SLYX_LOGIN_DIAG: waiting for keyboard to hide before confirmation");
+                    Toast.makeText(getParentActivity(), "Slyx: скрываю клавиатуру, нажми ещё раз", Toast.LENGTH_LONG).show();
                     keyboardHideCallback = () -> postDelayed(()-> onNextPressed(code), 200);
                     AndroidUtilities.hideKeyboard(fragmentView);
                     return;
