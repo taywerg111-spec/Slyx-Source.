@@ -8082,46 +8082,40 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         private void show() {
             ObjectAnimator.ofFloat(fabContainer, View.TRANSLATION_Z, fabContainer.getTranslationZ(), 0).setDuration(150).start();
 
+            // Add the confirmation overlay before starting animations. Avoid creating and
+            // blurring a bitmap here: on some devices this can fail during the first frame,
+            // leaving the login screen with a briefly animated button but no dialog.
+            blurredView.setBackgroundColor(0x66000000);
+            blurredView.setVisibility(View.VISIBLE);
+            blurredView.setAlpha(0.0f);
+            dimmView.setAlpha(0.0f);
+            popupLayout.setAlpha(0.0f);
+            popupLayout.setScaleX(0.5f);
+            popupLayout.setScaleY(0.5f);
+
+            fabContainer.setVisibility(GONE);
+            if (getParent() == null) {
+                fragmentView.addView(PhoneNumberConfirmView.this);
+            }
+
             ValueAnimator anim = ValueAnimator.ofFloat(0, 1).setDuration(250);
+            anim.addUpdateListener(animation -> {
+                float val = (float) animation.getAnimatedValue();
+                fabTransform.setProgress(val);
+                blurredView.setAlpha(val);
+                dimmView.setAlpha(val);
+                popupLayout.setAlpha(val);
+                float scale = 0.5f + val * 0.5f;
+                popupLayout.setScaleX(scale);
+                popupLayout.setScaleY(scale);
+            });
             anim.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationStart(Animator animation) {
-                    fabContainer.setVisibility(GONE);
-
-                    // TODO: Generify this code, currently it's a clone
-                    float scaleFactor = 10;
-                    int w = (int) (fragmentView.getMeasuredWidth() / scaleFactor);
-                    int h = (int) (fragmentView.getMeasuredHeight() / scaleFactor);
-                    Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-                    Canvas canvas = new Canvas(bitmap);
-                    canvas.scale(1.0f / scaleFactor, 1.0f / scaleFactor);
-                    canvas.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-                    fragmentView.draw(canvas);
-                    Utilities.stackBlurBitmap(bitmap, Math.max(8, Math.max(w, h) / 150));
-                    blurredView.setBackground(new BitmapDrawable(getContext().getResources(), bitmap));
-                    blurredView.setAlpha(0.0f);
-                    blurredView.setVisibility(View.VISIBLE);
-
-                    fragmentView.addView(PhoneNumberConfirmView.this);
-                }
-
                 @Override
                 public void onAnimationEnd(Animator animation) {
                     if (AndroidUtilities.isAccessibilityTouchExplorationEnabled()) {
                         popupFabContainer.requestFocus();
                     }
                 }
-            });
-            anim.addUpdateListener(animation -> {
-                float val = (float) animation.getAnimatedValue();
-                fabTransform.setProgress(val);
-                blurredView.setAlpha(val);
-                dimmView.setAlpha(val);
-
-                popupLayout.setAlpha(val);
-                float scale = 0.5f + val * 0.5f;
-                popupLayout.setScaleX(scale);
-                popupLayout.setScaleY(scale);
             });
             anim.setInterpolator(CubicBezierInterpolator.DEFAULT);
             anim.start();
