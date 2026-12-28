@@ -2836,6 +2836,12 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 return;
             }
             String phone = PhoneFormat.stripExceptNumbers("" + codeField.getText() + phoneField.getText());
+            if (activityMode == MODE_LOGIN && (BuildVars.APP_ID <= 0 || BuildVars.APP_HASH == null || !BuildVars.APP_HASH.matches("[0-9a-fA-F]{32}"))) {
+                FileLog.e("SLYX_LOGIN_DIAG: invalid Telegram API credentials configuration; APP_ID positive=" + (BuildVars.APP_ID > 0) + ", APP_HASH length=" + (BuildVars.APP_HASH == null ? -1 : BuildVars.APP_HASH.length()));
+                Toast.makeText(getParentActivity(), "Slyx: ошибка конфигурации Telegram API ID/HASH", Toast.LENGTH_LONG).show();
+                needHideProgress(false);
+                return;
+            }
             if (activityMode == MODE_LOGIN) {
                 if (!testBackend && "999".equals(codeField.getText().toString())) {
                     testBackend = true;
@@ -2986,6 +2992,22 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     }
                 }
                 nextPressed = false;
+                if (error == null && response == null) {
+                    FileLog.e("SLYX_LOGIN_DIAG: Telegram sendCode completed without response and without error");
+                    if (getParentActivity() != null) {
+                        Toast.makeText(getParentActivity(), "Slyx: сервер не вернул ответ на запрос кода", Toast.LENGTH_LONG).show();
+                    }
+                    needHideProgress(false);
+                    return;
+                }
+                if (error == null && !(response instanceof TLRPC.TL_auth_sentCodeSuccess) && !(response instanceof TLRPC.auth_SentCode)) {
+                    FileLog.e("SLYX_LOGIN_DIAG: unexpected sendCode response type=" + response.getClass().getName());
+                    if (getParentActivity() != null) {
+                        Toast.makeText(getParentActivity(), "Slyx: получен неизвестный ответ сервера", Toast.LENGTH_LONG).show();
+                    }
+                    needHideProgress(false);
+                    return;
+                }
                 if (error == null) {
                     if (response instanceof TLRPC.TL_auth_sentCodeSuccess) {
                         TLRPC.auth_Authorization auth = ((TLRPC.TL_auth_sentCodeSuccess) response).authorization;
