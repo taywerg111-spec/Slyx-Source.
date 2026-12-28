@@ -147,7 +147,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
         ScrollView scrollView = new ScrollView(context);
         scrollView.setFillViewport(true);
-        scrollView.setBackgroundColor(0xFFFFFFFF);
+        scrollView.setBackgroundColor(0xFF101014);
 
         RLottieImageView themeIconView = new RLottieImageView(context);
         FrameLayout themeFrameLayout = new FrameLayout(context);
@@ -185,6 +185,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 }
             }
         };
+        frameContainerView.setBackgroundColor(0xFF101014);
         scrollView.addView(frameContainerView, LayoutHelper.createScroll(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP));
 
         darkThemeDrawable = new RLottieDrawable(R.raw.sun, String.valueOf(R.raw.sun), AndroidUtilities.dp(28), AndroidUtilities.dp(28), true, null);
@@ -962,10 +963,13 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     }
 
     private void updateColors(boolean fromTheme) {
-        fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        fragmentView.setBackgroundColor(0xFF101014);
         switchLanguageTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
         startMessagingButton.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
-        startMessagingButton.setBackground(Theme.createSimpleSelectorRoundRectDrawable(AndroidUtilities.dp(6), Theme.getColor(Theme.key_changephoneinfo_image2), Theme.getColor(Theme.key_chats_actionPressedBackground)));
+        GradientDrawable slyxButtonBackground = new GradientDrawable();
+        slyxButtonBackground.setColor(0xFF7541D8);
+        slyxButtonBackground.setCornerRadius(AndroidUtilities.dp(14));
+        startMessagingButton.setBackground(slyxButtonBackground);
         darkThemeDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_changephoneinfo_image2), PorterDuff.Mode.SRC_IN));
         bottomPages.invalidate();
         if (fromTheme) {
@@ -993,11 +997,11 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     @Override
     public boolean isLightStatusBar() {
         int color = Theme.getColor(Theme.key_windowBackgroundWhite, null, true);
-        return ColorUtils.calculateLuminance(color) > 0.7f;
+        return false;
     }
 
     @Override
     public int getNavigationBarColor() {
-        return getThemedColor(Theme.key_windowBackgroundWhite);
+        return 0xFF101014;
     }
 }
