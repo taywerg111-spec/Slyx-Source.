@@ -79,7 +79,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Space;
 import android.widget.TextView;
-import android.widget.Toast;
 import android.widget.ViewSwitcher;
 
 import androidx.annotation.IntDef;
@@ -1751,18 +1750,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 params.putInt("resetAvailablePeriod", res.type.reset_available_period);
                 params.putInt("resetPendingDate", res.type.reset_pending_date);
                 setPage(VIEW_CODE_EMAIL, animate, params, false);
-            } else {
-                String typeName = res.type == null ? "null" : res.type.getClass().getSimpleName();
-                FileLog.e("SLYX_LOGIN_DIAG: unsupported auth.SentCode type=" + typeName + ", nextType=" + (res.next_type == null ? "null" : res.next_type.getClass().getSimpleName()));
-                if (getParentActivity() != null) {
-                    Toast.makeText(getParentActivity(), "Slyx: Telegram вернул неподдерживаемый тип кода: " + typeName, Toast.LENGTH_LONG).show();
-                }
-                needHideProgress(false);
             }
-        }
-        FileLog.d("SLYX_LOGIN_DIAG: fillNextCodeParams finished; selectedView=" + currentViewNum + ", sentCodeType=" + (res.type == null ? "null" : res.type.getClass().getSimpleName()) + ", phoneHashPresent=" + !TextUtils.isEmpty(res.phone_code_hash));
-        if (getParentActivity() != null && currentViewNum != VIEW_PHONE_INPUT) {
-            Toast.makeText(getParentActivity(), "Slyx: получен ответ Telegram, открыт экран кода", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -2635,20 +2623,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
         @Override
         public void onNextPressed(String code) {
-            FileLog.d("SLYX_LOGIN_DIAG: phone onNextPressed entered; confirmed=" + confirmedNumber + ", nextPressed=" + nextPressed + ", firebaseSms=" + isRequestingFirebaseSms);
-            Toast.makeText(getParentActivity(), "Slyx: обработчик «Далее» запущен", Toast.LENGTH_SHORT).show();
-            if (getParentActivity() == null) {
-                FileLog.d("SLYX_LOGIN_DIAG: early return; parent is null");
-                return;
-            }
-            if (nextPressed) {
-                FileLog.d("SLYX_LOGIN_DIAG: early return; nextPressed is true");
-                Toast.makeText(getParentActivity(), "Slyx: уже выполняется запрос", Toast.LENGTH_LONG).show();
-                return;
-            }
-            if (isRequestingFirebaseSms) {
-                FileLog.d("SLYX_LOGIN_DIAG: early return; Firebase SMS request is active");
-                Toast.makeText(getParentActivity(), "Slyx: ожидается запрос SMS", Toast.LENGTH_LONG).show();
+            if (getParentActivity() == null || nextPressed || isRequestingFirebaseSms) {
                 return;
             }
 
@@ -2657,17 +2632,12 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 FileLog.d("sim status = " + tm.getSimState());
             }
             if (codeField.length() == 0 || phoneField.length() == 0) {
-                FileLog.d("SLYX_LOGIN_DIAG: empty country code or phone field; codeLength=" + codeField.length() + ", phoneLength=" + phoneField.length());
-                Toast.makeText(getParentActivity(), "Slyx: поле кода страны или номера пустое", Toast.LENGTH_LONG).show();
                 onFieldError(phoneOutlineView, false);
                 return;
             }
-            FileLog.d("SLYX_LOGIN_DIAG: phone fields passed validation");
             String phoneNumber = "+" + codeField.getText() + " " + phoneField.getText();
             if (!confirmedNumber) {
                 if (AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y && !isCustomKeyboardVisible() && sizeNotifierFrameLayout.measureKeyboardHeight() > AndroidUtilities.dp(20)) {
-                    FileLog.d("SLYX_LOGIN_DIAG: waiting for keyboard to hide before confirmation");
-                    Toast.makeText(getParentActivity(), "Slyx: скрываю клавиатуру, нажми ещё раз", Toast.LENGTH_LONG).show();
                     keyboardHideCallback = () -> postDelayed(()-> onNextPressed(code), 200);
                     AndroidUtilities.hideKeyboard(fragmentView);
                     return;
@@ -2760,16 +2730,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         });
                     }
                 });
-                FileLog.d("SLYX_LOGIN_DIAG: confirmation view created; calling show()");
-                try {
-                    phoneNumberConfirmView.show();
-                    FileLog.d("SLYX_LOGIN_DIAG: confirmation view show() returned; parentAttached=" + (phoneNumberConfirmView.getParent() != null));
-                    Toast.makeText(getParentActivity(), "Slyx: окно подтверждения создано", Toast.LENGTH_LONG).show();
-                } catch (Throwable t) {
-                    FileLog.e(t);
-                    FileLog.d("SLYX_LOGIN_DIAG: exception while showing confirmation view");
-                    Toast.makeText(getParentActivity(), "Slyx: ошибка показа окна подтверждения", Toast.LENGTH_LONG).show();
-                }
+                phoneNumberConfirmView.show();
                 return;
             } else confirmedNumber = false;
 
@@ -2847,12 +2808,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 return;
             }
             String phone = PhoneFormat.stripExceptNumbers("" + codeField.getText() + phoneField.getText());
-            if (activityMode == MODE_LOGIN && (BuildVars.APP_ID <= 0 || BuildVars.APP_HASH == null || !BuildVars.APP_HASH.matches("[0-9a-fA-F]{32}"))) {
-                FileLog.e("SLYX_LOGIN_DIAG: invalid Telegram API credentials configuration; APP_ID positive=" + (BuildVars.APP_ID > 0) + ", APP_HASH length=" + (BuildVars.APP_HASH == null ? -1 : BuildVars.APP_HASH.length()));
-                Toast.makeText(getParentActivity(), "Slyx: ошибка конфигурации Telegram API ID/HASH", Toast.LENGTH_LONG).show();
-                needHideProgress(false);
-                return;
-            }
             if (activityMode == MODE_LOGIN) {
                 if (!testBackend && "999".equals(codeField.getText().toString())) {
                     testBackend = true;
@@ -2895,10 +2850,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             TLRPC.TL_codeSettings settings = new TLRPC.TL_codeSettings();
             settings.allow_flashcall = simcardAvailable && allowCall && allowCancelCall && allowReadCallLog;
             settings.allow_missed_call = simcardAvailable && allowCall;
-            // Slyx login uses Telegram's native MTProto authorization only.
-            // Do not request Google SMS Retriever app-hash or Firebase SMS delivery.
-            settings.allow_app_hash = false;
-            settings.allow_firebase = false;
+            settings.allow_app_hash = settings.allow_firebase = PushListenerController.GooglePushListenerServiceProvider.INSTANCE.hasServices();
+            if (forceDisableSafetyNet || TextUtils.isEmpty(BuildVars.SAFETYNET_KEY)) {
+                settings.allow_firebase = false;
+            }
 
             ArrayList<TLRPC.TL_auth_authorization> loginTokens = AuthTokensHelper.getSavedLogInTokens();
             if (loginTokens != null) {
@@ -2993,32 +2948,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             phoneInputData.phoneNumber = "+" + codeField.getText() + " " + phoneField.getText();
             phoneInputData.country = currentCountry;
             phoneInputData.patterns = phoneFormatMap.get(codeField.getText().toString());
-            FileLog.d("SLYX_LOGIN_DIAG: dispatching sendCode; connectionState=" + ConnectionsManager.getInstance(currentAccount).getConnectionState());
             int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-                FileLog.d("SLYX_LOGIN_DIAG: sendCode callback; response=" + (response == null ? "null" : response.getClass().getSimpleName()) + ", errorCode=" + (error == null ? "none" : error.code) + ", errorText=" + (error == null ? "none" : error.text));
-                if (error != null) {
-                    String diagnostic = TextUtils.isEmpty(error.text) ? ("код " + error.code) : (error.text + " (" + error.code + ")");
-                    if (getParentActivity() != null) {
-                        Toast.makeText(getParentActivity(), "Slyx: ошибка запроса: " + diagnostic, Toast.LENGTH_LONG).show();
-                    }
-                }
                 nextPressed = false;
-                if (error == null && response == null) {
-                    FileLog.e("SLYX_LOGIN_DIAG: Telegram sendCode completed without response and without error");
-                    if (getParentActivity() != null) {
-                        Toast.makeText(getParentActivity(), "Slyx: сервер не вернул ответ на запрос кода", Toast.LENGTH_LONG).show();
-                    }
-                    needHideProgress(false);
-                    return;
-                }
-                if (error == null && !(response instanceof TLRPC.TL_auth_sentCodeSuccess) && !(response instanceof TLRPC.auth_SentCode)) {
-                    FileLog.e("SLYX_LOGIN_DIAG: unexpected sendCode response type=" + response.getClass().getName());
-                    if (getParentActivity() != null) {
-                        Toast.makeText(getParentActivity(), "Slyx: получен неизвестный ответ сервера", Toast.LENGTH_LONG).show();
-                    }
-                    needHideProgress(false);
-                    return;
-                }
                 if (error == null) {
                     if (response instanceof TLRPC.TL_auth_sentCodeSuccess) {
                         TLRPC.auth_Authorization auth = ((TLRPC.TL_auth_sentCodeSuccess) response).authorization;
@@ -3082,7 +3013,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     needHideProgress(false);
                 }
             }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
-            FileLog.d("SLYX_LOGIN_DIAG: sendCode request queued; reqId=" + reqId);
             needShowProgress(reqId);
         }
 
@@ -8149,34 +8079,52 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             popupLayout.layout(popupLayout.getLeft(), popupBottom - height, popupLayout.getRight(), popupBottom);
         }
 
-        private android.app.AlertDialog nativeConfirmDialog;
-
         private void show() {
-            // Use a platform dialog instead of the custom overlay. The custom overlay's
-            // manually calculated popup coordinates can place the confirmation card
-            // outside the visible fragment on some devices.
-            android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(getContext());
-            builder.setMessage(confirmMessageView.getText() + "\n" + numberView.getText());
-            builder.setNegativeButton(editTextView.getText(), (dialog, which) -> {
-                callback.onEditPressed(this, editTextView);
-            });
-            builder.setPositiveButton(confirmTextView.getText(), (dialog, which) -> {
-                callback.onConfirmPressed(this, confirmTextView);
-            });
-            builder.setOnCancelListener(dialog -> {
-                if (!dismissed) {
-                    dismissed = true;
-                    callback.onDismiss(this);
+            ObjectAnimator.ofFloat(fabContainer, View.TRANSLATION_Z, fabContainer.getTranslationZ(), 0).setDuration(150).start();
+
+            ValueAnimator anim = ValueAnimator.ofFloat(0, 1).setDuration(250);
+            anim.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationStart(Animator animation) {
+                    fabContainer.setVisibility(GONE);
+
+                    // TODO: Generify this code, currently it's a clone
+                    float scaleFactor = 10;
+                    int w = (int) (fragmentView.getMeasuredWidth() / scaleFactor);
+                    int h = (int) (fragmentView.getMeasuredHeight() / scaleFactor);
+                    Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                    Canvas canvas = new Canvas(bitmap);
+                    canvas.scale(1.0f / scaleFactor, 1.0f / scaleFactor);
+                    canvas.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    fragmentView.draw(canvas);
+                    Utilities.stackBlurBitmap(bitmap, Math.max(8, Math.max(w, h) / 150));
+                    blurredView.setBackground(new BitmapDrawable(getContext().getResources(), bitmap));
+                    blurredView.setAlpha(0.0f);
+                    blurredView.setVisibility(View.VISIBLE);
+
+                    fragmentView.addView(PhoneNumberConfirmView.this);
+                }
+
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    if (AndroidUtilities.isAccessibilityTouchExplorationEnabled()) {
+                        popupFabContainer.requestFocus();
+                    }
                 }
             });
-            nativeConfirmDialog = builder.create();
-            nativeConfirmDialog.setOnDismissListener(dialog -> {
-                if (!dismissed) {
-                    dismissed = true;
-                    callback.onDismiss(this);
-                }
+            anim.addUpdateListener(animation -> {
+                float val = (float) animation.getAnimatedValue();
+                fabTransform.setProgress(val);
+                blurredView.setAlpha(val);
+                dimmView.setAlpha(val);
+
+                popupLayout.setAlpha(val);
+                float scale = 0.5f + val * 0.5f;
+                popupLayout.setScaleX(scale);
+                popupLayout.setScaleY(scale);
             });
-            nativeConfirmDialog.show();
+            anim.setInterpolator(CubicBezierInterpolator.DEFAULT);
+            anim.start();
         }
 
         private void animateProgress(Runnable callback) {
@@ -8208,9 +8156,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             if (dismissed) return;
             dismissed = true;
 
-            if (nativeConfirmDialog != null && nativeConfirmDialog.isShowing()) {
-                nativeConfirmDialog.dismiss();
-            }
             callback.onDismiss(this);
 
             ValueAnimator anim = ValueAnimator.ofFloat(1, 0).setDuration(250);
