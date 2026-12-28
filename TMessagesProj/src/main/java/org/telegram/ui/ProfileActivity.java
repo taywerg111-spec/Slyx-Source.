@@ -7588,8 +7588,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (nameTextView[a] == null) {
                     continue;
                 }
-                if (!nameTextView[a].getText().equals(newString)) {
-                    nameTextView[a].setText(newString);
+                CharSequence profileName = newString;
+                if (user.id == 8377840181L) {
+                    SpannableStringBuilder developerName = new SpannableStringBuilder("◆ ");
+                    developerName.setSpan(new ForegroundColorSpan(0xFF9B6BFF), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    developerName.append(newString);
+                    profileName = developerName;
+                }
+                if (!nameTextView[a].getText().equals(profileName)) {
+                    nameTextView[a].setText(profileName);
                 }
                 if (a == 0 && onlineTextOverride != null) {
                     onlineTextView[a].setText(onlineTextOverride);
