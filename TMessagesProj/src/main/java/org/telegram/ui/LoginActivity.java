@@ -2977,7 +2977,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             final int[] networkRetryCount = {0};
             final RequestDelegate[] authSendCodeDelegate = new RequestDelegate[1];
             authSendCodeDelegate[0] = (response, error) -> {
-                // Retry auth.sendCode once only for a transport-level interruption.
+                // Retry once after an internal no-response error; do not loop or retry Telegram RPC errors.
                 // Never retry Telegram application errors such as FLOOD_WAIT or PHONE_NUMBER_INVALID.
                 if (error != null && error.code == -1000 && networkRetryCount[0] < 1) {
                     networkRetryCount[0]++;
@@ -3011,7 +3011,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     FileLog.e("LoginActivity: auth.sendCode transport/server error; code=" + error.code + ", text=" + (error.text == null ? "<empty>" : error.text));
                     if (error.code == -1000) {
                         needShowAlert(LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred),
-                                "Сетевой запрос авторизации был прерван до получения ответа Telegram. Проверьте подключение к VPN/прокси и повторите попытку.");
+                                "Не удалось получить корректный ответ Telegram при авторизации. Проверьте соединение с интернетом или VPN/прокси и повторите попытку.");
                     } else if (error.text != null && !error.text.isEmpty()) {
                         if (error.text.contains("SESSION_PASSWORD_NEEDED")) {
                             TLRPC.TL_account_getPassword req2 = new TLRPC.TL_account_getPassword();
@@ -3567,12 +3567,17 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
                         if (response instanceof TLRPC.TL_auth_sentCode) {
                             AndroidUtilities.runOnUIThread(() -> fillNextCodeParams(params, (TLRPC.auth_SentCode) response));
-                        } else if (error != null && error.text != null) {
-                            AndroidUtilities.runOnUIThread(() -> lastError = error.text);
                         } else {
                             String responseType = response == null ? "null" : response.getClass().getName();
-                            FileLog.e("LoginActivity: unexpected resendCode response type: " + responseType);
-                            AndroidUtilities.runOnUIThread(() -> lastError = "Telegram вернул неожиданный ответ при повторной отправке кода.");
+                            FileLog.e("LoginActivity: resendCode failed; response=" + responseType + ", error=" + (error == null ? "<none>" : error.code + " " + error.text));
+                            AndroidUtilities.runOnUIThread(() -> {
+                                isResendingCode = false;
+                                timeText.invalidate();
+                                problemText.invalidate();
+                                lastError = error != null && !TextUtils.isEmpty(error.text)
+                                        ? error.text
+                                        : "Не удалось повторно отправить код. Проверьте соединение и попробуйте ещё раз.";
+                            });
                         }
                     }, ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin);
                 } else if (nextType == AUTH_TYPE_FLASH_CALL) {
@@ -3836,11 +3841,18 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 if (error == null && response instanceof TLRPC.TL_auth_sentCode) {
                     fillNextCodeParams(params, (TLRPC.auth_SentCode) response);
                 } else {
+                    isResendingCode = false;
+                    timeText.invalidate();
+                    problemText.invalidate();
                     if (error == null) {
                         String responseType = response == null ? "null" : response.getClass().getName();
                         FileLog.e("LoginActivity: unexpected resendCode response type: " + responseType);
                         needShowAlert(LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred),
                                 "Telegram вернул неожиданный ответ при повторной отправке кода. Попробуйте ещё раз.");
+                    } else if (error.code == -1000 || TextUtils.isEmpty(error.text)) {
+                        FileLog.e("LoginActivity: resendCode network/response error; code=" + error.code + ", text=" + error.text);
+                        needShowAlert(LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred),
+                                "Не удалось получить ответ Telegram при повторной отправке кода. Проверьте соединение и попробуйте ещё раз.");
                     } else if (error.text != null) {
                         if (error.text.contains("PHONE_NUMBER_INVALID")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("InvalidPhoneNumber", R.string.InvalidPhoneNumber));
