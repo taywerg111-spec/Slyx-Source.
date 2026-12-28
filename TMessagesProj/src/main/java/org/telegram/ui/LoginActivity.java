@@ -2623,7 +2623,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
         @Override
         public void onNextPressed(String code) {
+            FileLog.d("SLYX_LOGIN_DIAG: phone onNextPressed entered; confirmed=" + confirmedNumber + ", nextPressed=" + nextPressed + ", firebaseSms=" + isRequestingFirebaseSms);
             if (getParentActivity() == null || nextPressed || isRequestingFirebaseSms) {
+                FileLog.d("SLYX_LOGIN_DIAG: early return; parent=" + (getParentActivity() != null));
                 return;
             }
 
@@ -2632,9 +2634,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 FileLog.d("sim status = " + tm.getSimState());
             }
             if (codeField.length() == 0 || phoneField.length() == 0) {
+                FileLog.d("SLYX_LOGIN_DIAG: empty country code or phone field");
                 onFieldError(phoneOutlineView, false);
                 return;
             }
+            FileLog.d("SLYX_LOGIN_DIAG: phone fields passed validation");
             String phoneNumber = "+" + codeField.getText() + " " + phoneField.getText();
             if (!confirmedNumber) {
                 if (AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y && !isCustomKeyboardVisible() && sizeNotifierFrameLayout.measureKeyboardHeight() > AndroidUtilities.dp(20)) {
@@ -2730,7 +2734,14 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         });
                     }
                 });
-                phoneNumberConfirmView.show();
+                FileLog.d("SLYX_LOGIN_DIAG: confirmation view created; calling show()");
+                try {
+                    phoneNumberConfirmView.show();
+                    FileLog.d("SLYX_LOGIN_DIAG: confirmation view show() returned; parentAttached=" + (phoneNumberConfirmView.getParent() != null));
+                } catch (Throwable t) {
+                    FileLog.e(t);
+                    FileLog.d("SLYX_LOGIN_DIAG: exception while showing confirmation view");
+                }
                 return;
             } else confirmedNumber = false;
 
