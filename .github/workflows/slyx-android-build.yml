@@ -109,6 +109,21 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace --console=plain --info --no-configuration-cache --max-workers=2 assembleAfatRelease
 
+      - name: Verify APK package and signature
+        run: |
+          set -euo pipefail
+          APK="$(find TMessagesProj/build/outputs/apk/afat/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::Release APK was not produced"
+            exit 1
+          fi
+          AAPT="$ANDROID_HOME/build-tools/33.0.1/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/33.0.1/apksigner"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='com.slyx.messenger'"
+          "$APKSIGNER" verify "$APK"
+          test "$(stat -c%s "$APK")" -gt 10000000
+          echo "APK package, signature, and size checks passed."
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
