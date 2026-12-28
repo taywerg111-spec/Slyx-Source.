@@ -1669,9 +1669,12 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         req.phone_number = params.getString("phoneFormated");
         req.phone_code_hash = res.phone_code_hash;
         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
-            if (response != null) {
+            if (response instanceof TLRPC.auth_SentCode) {
                 AndroidUtilities.runOnUIThread(() -> fillNextCodeParams(params, (TLRPC.auth_SentCode) response));
             } else {
+                if (response != null) {
+                    FileLog.e("LoginActivity: unexpected resendCodeFromSafetyNet response type: " + response.getClass().getName());
+                }
                 AndroidUtilities.runOnUIThread(() -> {
                     if (getParentActivity() == null || getParentActivity().isFinishing() || getContext() == null) {
                         return;
@@ -3562,10 +3565,14 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     req.phone_number = requestPhone;
                     req.phone_code_hash = phoneHash;
                     ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
-                        if (response != null) {
-                            AndroidUtilities.runOnUIThread(() -> fillNextCodeParams(params, (TLRPC.TL_auth_sentCode) response));
+                        if (response instanceof TLRPC.TL_auth_sentCode) {
+                            AndroidUtilities.runOnUIThread(() -> fillNextCodeParams(params, (TLRPC.auth_SentCode) response));
                         } else if (error != null && error.text != null) {
                             AndroidUtilities.runOnUIThread(() -> lastError = error.text);
+                        } else {
+                            String responseType = response == null ? "null" : response.getClass().getName();
+                            FileLog.e("LoginActivity: unexpected resendCode response type: " + responseType);
+                            AndroidUtilities.runOnUIThread(() -> lastError = "Telegram вернул неожиданный ответ при повторной отправке кода.");
                         }
                     }, ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin);
                 } else if (nextType == AUTH_TYPE_FLASH_CALL) {
@@ -3826,10 +3833,15 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             req.phone_code_hash = phoneHash;
             int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 nextPressed = false;
-                if (error == null) {
-                    fillNextCodeParams(params, (TLRPC.TL_auth_sentCode) response);
+                if (error == null && response instanceof TLRPC.TL_auth_sentCode) {
+                    fillNextCodeParams(params, (TLRPC.auth_SentCode) response);
                 } else {
-                    if (error.text != null) {
+                    if (error == null) {
+                        String responseType = response == null ? "null" : response.getClass().getName();
+                        FileLog.e("LoginActivity: unexpected resendCode response type: " + responseType);
+                        needShowAlert(LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred),
+                                "Telegram вернул неожиданный ответ при повторной отправке кода. Попробуйте ещё раз.");
+                    } else if (error.text != null) {
                         if (error.text.contains("PHONE_NUMBER_INVALID")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("InvalidPhoneNumber", R.string.InvalidPhoneNumber));
                         } else if (error.text.contains("PHONE_CODE_EMPTY") || error.text.contains("PHONE_CODE_INVALID")) {
