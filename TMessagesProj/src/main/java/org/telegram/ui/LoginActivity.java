@@ -3013,7 +3013,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         needShowAlert(LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred),
                                 "Не удалось получить корректный ответ Telegram при авторизации. Проверьте соединение с интернетом или VPN/прокси и повторите попытку.");
                     } else if (error.text != null && !error.text.isEmpty()) {
-                        if (error.text.contains("SESSION_PASSWORD_NEEDED")) {
+                        if (error.text != null && error.text.contains("SESSION_PASSWORD_NEEDED")) {
                             TLRPC.TL_account_getPassword req2 = new TLRPC.TL_account_getPassword();
                             ConnectionsManager.getInstance(currentAccount).sendRequest(req2, (response1, error1) -> AndroidUtilities.runOnUIThread(() -> {
                                 nextPressed = false;
@@ -3034,21 +3034,21 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                                     needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), error1.text);
                                 }
                             }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin);
-                        } else if (error.text.contains("PHONE_NUMBER_INVALID")) {
+                        } else if (error.text != null && error.text.contains("PHONE_NUMBER_INVALID")) {
                             needShowInvalidAlert(LoginActivity.this, phone, phoneInputData, false);
-                        } else if (error.text.contains("PHONE_PASSWORD_FLOOD")) {
+                        } else if (error.text != null && error.text.contains("PHONE_PASSWORD_FLOOD")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("FloodWait", R.string.FloodWait));
-                        } else if (error.text.contains("PHONE_NUMBER_FLOOD")) {
+                        } else if (error.text != null && error.text.contains("PHONE_NUMBER_FLOOD")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("PhoneNumberFlood", R.string.PhoneNumberFlood));
-                        } else if (error.text.contains("PHONE_NUMBER_BANNED")) {
+                        } else if (error.text != null && error.text.contains("PHONE_NUMBER_BANNED")) {
                             needShowInvalidAlert(LoginActivity.this, phone, phoneInputData, true);
-                        } else if (error.text.contains("PHONE_CODE_EMPTY") || error.text.contains("PHONE_CODE_INVALID")) {
+                        } else if (error.text != null && error.text.contains("PHONE_CODE_EMPTY") || error.text != null && error.text.contains("PHONE_CODE_INVALID")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("InvalidCode", R.string.InvalidCode));
-                        } else if (error.text.contains("PHONE_CODE_EXPIRED")) {
+                        } else if (error.text != null && error.text.contains("PHONE_CODE_EXPIRED")) {
                             onBackPressed(true);
                             setPage(VIEW_PHONE_INPUT, true, null, true);
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("CodeExpired", R.string.CodeExpired));
-                        } else if (error.text.startsWith("FLOOD_WAIT")) {
+                        } else if (error.text != null && error.text.startsWith("FLOOD_WAIT")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("FloodWait", R.string.FloodWait));
                         } else {
                             AlertsCreator.processError(currentAccount, error, LoginActivity.this, req, phoneInputData.phoneNumber);
@@ -3854,15 +3854,15 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         needShowAlert(LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred),
                                 "Не удалось получить ответ Telegram при повторной отправке кода. Проверьте соединение и попробуйте ещё раз.");
                     } else if (error.text != null) {
-                        if (error.text.contains("PHONE_NUMBER_INVALID")) {
+                        if (error.text != null && error.text.contains("PHONE_NUMBER_INVALID")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("InvalidPhoneNumber", R.string.InvalidPhoneNumber));
-                        } else if (error.text.contains("PHONE_CODE_EMPTY") || error.text.contains("PHONE_CODE_INVALID")) {
+                        } else if (error.text != null && error.text.contains("PHONE_CODE_EMPTY") || error.text != null && error.text.contains("PHONE_CODE_INVALID")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("InvalidCode", R.string.InvalidCode));
-                        } else if (error.text.contains("PHONE_CODE_EXPIRED")) {
+                        } else if (error.text != null && error.text.contains("PHONE_CODE_EXPIRED")) {
                             onBackPressed(true);
                             setPage(VIEW_PHONE_INPUT, true, null, true);
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("CodeExpired", R.string.CodeExpired));
-                        } else if (error.text.startsWith("FLOOD_WAIT")) {
+                        } else if (error.text != null && error.text.startsWith("FLOOD_WAIT")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("FloodWait", R.string.FloodWait));
                         } else if (error.code != -1000) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred) + "\n" + error.text);
@@ -4386,16 +4386,16 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                             waitingForEvent = true;
                             if (currentType != AUTH_TYPE_FLASH_CALL) {
                                 boolean isWrongCode = false;
-                                if (error.text.contains("PHONE_NUMBER_INVALID")) {
+                                if (error.text != null && error.text.contains("PHONE_NUMBER_INVALID")) {
                                     needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("InvalidPhoneNumber", R.string.InvalidPhoneNumber));
-                                } else if (error.text.contains("PHONE_CODE_EMPTY") || error.text.contains("PHONE_CODE_INVALID")) {
+                                } else if (error.text != null && error.text.contains("PHONE_CODE_EMPTY") || error.text != null && error.text.contains("PHONE_CODE_INVALID")) {
                                     shakeWrongCode();
                                     isWrongCode = true;
-                                } else if (error.text.contains("PHONE_CODE_EXPIRED")) {
+                                } else if (error.text != null && error.text.contains("PHONE_CODE_EXPIRED")) {
                                     onBackPressed(true);
                                     setPage(VIEW_PHONE_INPUT, true, null, true);
                                     needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("CodeExpired", R.string.CodeExpired));
-                                } else if (error.text.startsWith("FLOOD_WAIT")) {
+                                } else if (error.text != null && error.text.startsWith("FLOOD_WAIT")) {
                                     needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("FloodWait", R.string.FloodWait));
                                 } else {
                                     needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred) + "\n" + error.text);
@@ -4457,9 +4457,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                             if (currentType != AUTH_TYPE_FLASH_CALL) {
                                 AlertsCreator.processError(currentAccount, error, LoginActivity.this, req);
                             }
-                            if (error.text.contains("PHONE_CODE_EMPTY") || error.text.contains("PHONE_CODE_INVALID")) {
+                            if (error.text != null && error.text.contains("PHONE_CODE_EMPTY") || error.text != null && error.text.contains("PHONE_CODE_INVALID")) {
                                 shakeWrongCode();
-                            } else if (error.text.contains("PHONE_CODE_EXPIRED")) {
+                            } else if (error.text != null && error.text.contains("PHONE_CODE_EXPIRED")) {
                                 onBackPressed(true);
                                 setPage(VIEW_PHONE_INPUT, true, null, true);
                             }
@@ -4508,7 +4508,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                             }
                         } else {
                             lastError = error.text;
-                            if (error.text.contains("SESSION_PASSWORD_NEEDED")) {
+                            if (error.text != null && error.text.contains("SESSION_PASSWORD_NEEDED")) {
                                 ok = true;
                                 TLRPC.TL_account_getPassword req2 = new TLRPC.TL_account_getPassword();
                                 ConnectionsManager.getInstance(currentAccount).sendRequest(req2, (response1, error1) -> AndroidUtilities.runOnUIThread(() -> {
@@ -4556,16 +4556,16 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                                 waitingForEvent = true;
                                 if (currentType != AUTH_TYPE_FLASH_CALL) {
                                     boolean isWrongCode = false;
-                                    if (error.text.contains("PHONE_NUMBER_INVALID")) {
+                                    if (error.text != null && error.text.contains("PHONE_NUMBER_INVALID")) {
                                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("InvalidPhoneNumber", R.string.InvalidPhoneNumber));
-                                    } else if (error.text.contains("PHONE_CODE_EMPTY") || error.text.contains("PHONE_CODE_INVALID")) {
+                                    } else if (error.text != null && error.text.contains("PHONE_CODE_EMPTY") || error.text != null && error.text.contains("PHONE_CODE_INVALID")) {
                                         shakeWrongCode();
                                         isWrongCode = true;
-                                    } else if (error.text.contains("PHONE_CODE_EXPIRED")) {
+                                    } else if (error.text != null && error.text.contains("PHONE_CODE_EXPIRED")) {
                                         onBackPressed(true);
                                         setPage(VIEW_PHONE_INPUT, true, null, true);
                                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("CodeExpired", R.string.CodeExpired));
-                                    } else if (error.text.startsWith("FLOOD_WAIT")) {
+                                    } else if (error.text != null && error.text.startsWith("FLOOD_WAIT")) {
                                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("FloodWait", R.string.FloodWait));
                                     } else {
                                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred) + "\n" + error.text);
@@ -4938,7 +4938,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                                 dialog.setCancelable(false);
                             }
                         } else {
-                            if (error.text.startsWith("FLOOD_WAIT")) {
+                            if (error.text != null && error.text.startsWith("FLOOD_WAIT")) {
                                 int time = Utilities.parseInt(error.text);
                                 String timeString;
                                 if (time < 60) {
@@ -5074,9 +5074,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         }, 150);
                     } else {
                         needHideProgress(false);
-                        if (error.text.equals("PASSWORD_HASH_INVALID")) {
+                        if (error.text != null && error.text.equals("PASSWORD_HASH_INVALID")) {
                             onPasscodeError(true);
-                        } else if (error.text.startsWith("FLOOD_WAIT")) {
+                        } else if (error.text != null && error.text.startsWith("FLOOD_WAIT")) {
                             int time = Utilities.parseInt(error.text);
                             String timeString;
                             if (time < 60) {
@@ -5255,7 +5255,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                                     params.putString("code", phoneCode);
                                     setPage(VIEW_REGISTER, true, params, false);
                                 } else {
-                                    if (error.text.equals("2FA_RECENT_CONFIRM")) {
+                                    if (error.text != null && error.text.equals("2FA_RECENT_CONFIRM")) {
                                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("ResetAccountCancelledAlert", R.string.ResetAccountCancelledAlert));
                                     } else {
                                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), error.text);
@@ -5602,9 +5602,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         params.putString("email", emailVerifiedLogin.email);
                         fillNextCodeParams(params, emailVerifiedLogin.sent_code);
                     } else if (error != null) {
-                        if (error.text.contains("EMAIL_NOT_ALLOWED")) {
+                        if (error.text != null && error.text.contains("EMAIL_NOT_ALLOWED")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString(R.string.EmailNotAllowed));
-                        } else if (error.text.contains("EMAIL_TOKEN_INVALID")) {
+                        } else if (error.text != null && error.text.contains("EMAIL_TOKEN_INVALID")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString(R.string.EmailTokenInvalid));
                         } else if (error.code != -1000) {
                             AlertsCreator.processError(currentAccount, error, LoginActivity.this, verifyEmail);
@@ -5639,21 +5639,21 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     TLRPC.TL_account_sentEmailCode emailCode = (TLRPC.TL_account_sentEmailCode) response;
                     fillNextCodeParams(params, emailCode);
                 } else if (error.text != null) {
-                    if (error.text.contains("EMAIL_INVALID")) {
+                    if (error.text != null && error.text.contains("EMAIL_INVALID")) {
                         onPasscodeError(false);
-                    } else if (error.text.contains("EMAIL_NOT_ALLOWED")) {
+                    } else if (error.text != null && error.text.contains("EMAIL_NOT_ALLOWED")) {
                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString(R.string.EmailNotAllowed));
-                    } else if (error.text.contains("PHONE_PASSWORD_FLOOD")) {
+                    } else if (error.text != null && error.text.contains("PHONE_PASSWORD_FLOOD")) {
                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("FloodWait", R.string.FloodWait));
-                    } else if (error.text.contains("PHONE_NUMBER_FLOOD")) {
+                    } else if (error.text != null && error.text.contains("PHONE_NUMBER_FLOOD")) {
                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("PhoneNumberFlood", R.string.PhoneNumberFlood));
-                    } else if (error.text.contains("PHONE_CODE_EMPTY") || error.text.contains("PHONE_CODE_INVALID")) {
+                    } else if (error.text != null && error.text.contains("PHONE_CODE_EMPTY") || error.text != null && error.text.contains("PHONE_CODE_INVALID")) {
                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("InvalidCode", R.string.InvalidCode));
-                    } else if (error.text.contains("PHONE_CODE_EXPIRED")) {
+                    } else if (error.text != null && error.text.contains("PHONE_CODE_EXPIRED")) {
                         onBackPressed(true);
                         setPage(VIEW_PHONE_INPUT, true, null, true);
                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("CodeExpired", R.string.CodeExpired));
-                    } else if (error.text.startsWith("FLOOD_WAIT")) {
+                    } else if (error.text != null && error.text.startsWith("FLOOD_WAIT")) {
                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("FloodWait", R.string.FloodWait));
                     } else if (error.code != -1000) {
                         AlertsCreator.processError(currentAccount, error, LoginActivity.this, req, requestPhone);
@@ -5879,7 +5879,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                                     }
                                     fillNextCodeParams(params, sentCode);
                                 } else if (error != null && error.text != null) {
-                                    if (error.text.contains("PHONE_CODE_EXPIRED")) {
+                                    if (error.text != null && error.text.contains("PHONE_CODE_EXPIRED")) {
                                         onBackPressed(true);
                                         setPage(VIEW_PHONE_INPUT, true, null, true);
                                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("CodeExpired", R.string.CodeExpired));
@@ -6007,13 +6007,13 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     TLRPC.TL_auth_sentCode sentCode = (TLRPC.TL_auth_sentCode) response;
                     fillNextCodeParams(params, sentCode);
                 } else if (error != null && error.text != null) {
-                    if (error.text.contains("TASK_ALREADY_EXISTS")) {
+                    if (error.text != null && error.text.contains("TASK_ALREADY_EXISTS")) {
                         new AlertDialog.Builder(getContext())
                                 .setTitle(LocaleController.getString(R.string.LoginEmailResetPremiumRequiredTitle))
                                 .setMessage(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.LoginEmailResetPremiumRequiredMessage, LocaleController.addNbsp(PhoneFormat.getInstance().format("+" + requestPhone)))))
                                 .setPositiveButton(LocaleController.getString(R.string.OK), null)
                                 .show();
-                    } else if (error.text.contains("PHONE_CODE_EXPIRED")) {
+                    } else if (error.text != null && error.text.contains("PHONE_CODE_EXPIRED")) {
                         onBackPressed(true);
                         setPage(VIEW_PHONE_INPUT, true, null, true);
                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("CodeExpired", R.string.CodeExpired));
@@ -6366,7 +6366,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         });
                     }
                 } else {
-                    if (error.text.contains("SESSION_PASSWORD_NEEDED")) {
+                    if (error.text != null && error.text.contains("SESSION_PASSWORD_NEEDED")) {
                         TLRPC.TL_account_getPassword req2 = new TLRPC.TL_account_getPassword();
                         ConnectionsManager.getInstance(currentAccount).sendRequest(req2, (response1, error1) -> AndroidUtilities.runOnUIThread(() -> {
                             nextPressed = false;
@@ -6394,20 +6394,20 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         nextPressed = false;
                         showDoneButton(false, true);
                         boolean isWrongCode = false;
-                        if (error.text.contains("EMAIL_ADDRESS_INVALID")) {
+                        if (error.text != null && error.text.contains("EMAIL_ADDRESS_INVALID")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString(R.string.EmailAddressInvalid));
-                        } else if (error.text.contains("PHONE_NUMBER_INVALID")) {
+                        } else if (error.text != null && error.text.contains("PHONE_NUMBER_INVALID")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("InvalidPhoneNumber", R.string.InvalidPhoneNumber));
-                        } else if (error.text.contains("CODE_EMPTY") || error.text.contains("CODE_INVALID") || error.text.contains("EMAIL_CODE_INVALID") || error.text.contains("PHONE_CODE_INVALID")) {
+                        } else if (error.text != null && error.text.contains("CODE_EMPTY") || error.text != null && error.text.contains("CODE_INVALID") || error.text != null && error.text.contains("EMAIL_CODE_INVALID") || error.text != null && error.text.contains("PHONE_CODE_INVALID")) {
                             shakeWrongCode();
                             isWrongCode = true;
-                        } else if (error.text.contains("EMAIL_TOKEN_INVALID")) {
+                        } else if (error.text != null && error.text.contains("EMAIL_TOKEN_INVALID")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString(R.string.EmailTokenInvalid));
-                        } else if (error.text.contains("EMAIL_VERIFY_EXPIRED")) {
+                        } else if (error.text != null && error.text.contains("EMAIL_VERIFY_EXPIRED")) {
                             onBackPressed(true);
                             setPage(VIEW_PHONE_INPUT, true, null, true);
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("CodeExpired", R.string.CodeExpired));
-                        } else if (error.text.startsWith("FLOOD_WAIT")) {
+                        } else if (error.text != null && error.text.startsWith("FLOOD_WAIT")) {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("FloodWait", R.string.FloodWait));
                         } else {
                             needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred) + "\n" + error.text);
@@ -6754,9 +6754,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     params.putString("password", passwordString);
                     setPage(VIEW_NEW_PASSWORD_STAGE_1, true, params, false);
                 } else {
-                    if (error == null || error.text.startsWith("CODE_INVALID")) {
+                    if (error == null || error.text != null && error.text.startsWith("CODE_INVALID")) {
                         onPasscodeError(true);
-                    } else if (error.text.startsWith("FLOOD_WAIT")) {
+                    } else if (error.text != null && error.text.startsWith("FLOOD_WAIT")) {
                         int time = Utilities.parseInt(error.text);
                         String timeString;
                         if (time < 60) {
@@ -7114,7 +7114,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         }
                     } else if (error != null) {
                         nextPressed = false;
-                        if (error.text.startsWith("FLOOD_WAIT")) {
+                        if (error.text != null && error.text.startsWith("FLOOD_WAIT")) {
                             int time = Utilities.parseInt(error.text);
                             String timeString;
                             if (time < 60) {
@@ -7746,17 +7746,17 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     }, 150);
                 } else {
                     needHideProgress(false);
-                    if (error.text.contains("PHONE_NUMBER_INVALID")) {
+                    if (error.text != null && error.text.contains("PHONE_NUMBER_INVALID")) {
                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("InvalidPhoneNumber", R.string.InvalidPhoneNumber));
-                    } else if (error.text.contains("PHONE_CODE_EMPTY") || error.text.contains("PHONE_CODE_INVALID")) {
+                    } else if (error.text != null && error.text.contains("PHONE_CODE_EMPTY") || error.text != null && error.text.contains("PHONE_CODE_INVALID")) {
                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("InvalidCode", R.string.InvalidCode));
-                    } else if (error.text.contains("PHONE_CODE_EXPIRED")) {
+                    } else if (error.text != null && error.text.contains("PHONE_CODE_EXPIRED")) {
                         onBackPressed(true);
                         setPage(VIEW_PHONE_INPUT, true, null, true);
                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("CodeExpired", R.string.CodeExpired));
-                    } else if (error.text.contains("FIRSTNAME_INVALID")) {
+                    } else if (error.text != null && error.text.contains("FIRSTNAME_INVALID")) {
                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("InvalidFirstName", R.string.InvalidFirstName));
-                    } else if (error.text.contains("LASTNAME_INVALID")) {
+                    } else if (error.text != null && error.text.contains("LASTNAME_INVALID")) {
                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("InvalidLastName", R.string.InvalidLastName));
                     } else {
                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), error.text);
@@ -8001,9 +8001,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     params.putString("code", phoneCode);
                     setPage(VIEW_REGISTER, true, params, false);
                 } else {
-                    if (error.text.equals("2FA_RECENT_CONFIRM")) {
+                    if (error.text != null && error.text.equals("2FA_RECENT_CONFIRM")) {
                         needShowAlert(LocaleController.getString(R.string.RestorePasswordNoEmailTitle), LocaleController.getString("ResetAccountCancelledAlert", R.string.ResetAccountCancelledAlert));
-                    } else if (error.text.startsWith("2FA_CONFIRM_WAIT_")) {
+                    } else if (error.text != null && error.text.startsWith("2FA_CONFIRM_WAIT_")) {
                         Bundle params = new Bundle();
                         params.putString("phoneFormated", requestPhone);
                         params.putString("phoneHash", phoneHash);
