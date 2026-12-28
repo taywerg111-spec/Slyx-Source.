@@ -63,7 +63,7 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
       - name: Build with Gradle
-        run: ./gradlew assembleAfatRelease
+        run: ./gradlew assembleAfatRelease --no-configuration-cache --stacktrace
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
