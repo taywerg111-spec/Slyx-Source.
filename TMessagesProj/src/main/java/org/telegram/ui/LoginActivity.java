@@ -2976,7 +2976,15 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             phoneInputData.phoneNumber = "+" + codeField.getText() + " " + phoneField.getText();
             phoneInputData.country = currentCountry;
             phoneInputData.patterns = phoneFormatMap.get(codeField.getText().toString());
+            FileLog.d("SLYX_LOGIN_DIAG: dispatching sendCode; connectionState=" + ConnectionsManager.getInstance(currentAccount).getConnectionState());
             int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                FileLog.d("SLYX_LOGIN_DIAG: sendCode callback; response=" + (response == null ? "null" : response.getClass().getSimpleName()) + ", errorCode=" + (error == null ? "none" : error.code) + ", errorText=" + (error == null ? "none" : error.text));
+                if (error != null) {
+                    String diagnostic = TextUtils.isEmpty(error.text) ? ("код " + error.code) : (error.text + " (" + error.code + ")");
+                    if (getParentActivity() != null) {
+                        Toast.makeText(getParentActivity(), "Slyx: ошибка запроса: " + diagnostic, Toast.LENGTH_LONG).show();
+                    }
+                }
                 nextPressed = false;
                 if (error == null) {
                     if (response instanceof TLRPC.TL_auth_sentCodeSuccess) {
@@ -3041,6 +3049,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     needHideProgress(false);
                 }
             }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
+            FileLog.d("SLYX_LOGIN_DIAG: sendCode request queued; reqId=" + reqId);
             needShowProgress(reqId);
         }
 
